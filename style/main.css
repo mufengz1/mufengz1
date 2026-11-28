@@ -625,7 +625,8 @@ pre.ascii {
 .flash-img {
   width: 100vw;
   height: 100vh;
-  object-fit: cover;
+  height: 100dvh;
+  object-fit: contain;
   display: block;
 }
 @keyframes flash-flicker {
