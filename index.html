@@ -1,0 +1,259 @@
+<!doctype html>
+<!--
+  陵安论坛 —— 归档首页
+  ================================
+  如果你在看源代码：欢迎。你已经在正确的方向上了。
+  别忘了：搜索栏里，还留着没被删干净的东西。
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>陵安论坛 - 归档存档（只读）</title>
+    <link rel="stylesheet" href="style/main.css" />
+  </head>
+  <body>
+    <div id="container">
+      <div id="header">
+        <div class="logo-title" id="logo-title">陵安论坛</div>
+        <div class="logo-sub" id="logo-sub">LING'AN BBS · 埋在旧时代角落里的声音</div>
+        <div class="header-side" id="header-side"></div>
+      </div>
+
+      <div id="nav">
+        <ul>
+          <li><a href="index.html" class="active">首页</a></li>
+          <li><a href="#" class="dead" data-dead="站务公告已归档">站务公告</a></li>
+          <li><a href="#" class="dead" data-dead="版块列表已归档">版块列表</a></li>
+          <li><a href="#" class="dead" data-dead="用户列表已归档">用户列表</a></li>
+          <li><a href="#search-panel">搜索存档</a></li>
+        </ul>
+      </div>
+
+      <div id="main">
+        <div class="notice" id="notice-box">
+          <div class="notice-title" id="notice-title"></div>
+          <div id="notice-body"></div>
+          <div class="entry" id="notice-entry"></div>
+        </div>
+
+        <div id="search-panel">
+          <h2>搜索论坛存档</h2>
+          <div class="search-box">
+            <input
+              type="text"
+              id="search-input"
+              placeholder="输入关键词，检索历史归档帖子……"
+              autocomplete="off"
+            />
+            <button id="search-btn" type="button">搜索</button>
+          </div>
+          <div class="search-tip">
+            搜点什么吧。归档数据不会更新，但有些帖子，只有搜索才找得到。
+          </div>
+          <div id="search-results"></div>
+        </div>
+
+        <div id="boards">
+          <h2>版块（已归档，全部锁定）</h2>
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th style="width: 220px">版块</th>
+                <th>说明</th>
+                <th style="width: 110px">主题</th>
+                <th style="width: 100px">状态</th>
+              </tr>
+            </thead>
+            <tbody id="board-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="footer">
+        <div id="footer-text"></div>
+        <div style="color:#999">归档 · 只读镜像</div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="js/data.js?v=3"></script>
+    <script src="js/search.js?v=3"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var input, btn, results, toast, toastTimer = null;
+
+        function showToast(msg) {
+          toast = toast || document.getElementById("toast");
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.classList.remove("show");
+          }, 2600);
+        }
+
+        window.runSearch = function () {
+          var q = input.value.trim();
+          if (!q) {
+            results.innerHTML =
+              '<div class="search-empty"><p>请输入要搜索的关键词。</p></div>';
+            return;
+          }
+
+          /* 特殊跳转规则优先：I CAN SEE YOU → 全屏惊吓后进入地下室帖；绿洲 → 陈夏求助帖 */
+          var route = window.ForumSearch.specialRoute(q);
+          if (route) {
+            if (route.type === "flash") {
+              showFlashOverlay(route.image, route.delay, function () {
+                window.location.href = "post.html?id=" + route.postId;
+              }, route.fit);
+            } else if (route.type === "jump") {
+              window.location.href = "post.html?id=" + route.postId;
+            }
+            return;
+          }
+
+          var posts = window.ForumSearch.search(q);
+          window.ForumSearch.renderResults(results, posts, q);
+        };
+
+        /* 全屏覆盖图片，delay 毫秒后执行 onDone（跳转），点击可提前关闭 */
+        function showFlashOverlay(image, delay, onDone, fit) {
+          var ov = document.createElement("div");
+          ov.className = "flash-overlay";
+          ov.innerHTML = "<img class='flash-img' src='" + image + "' alt='' />";
+          if (fit) {
+            var imgEl = ov.querySelector(".flash-img");
+            if (imgEl) imgEl.style.objectFit = fit;
+          }
+          ov.addEventListener("click", function () {
+            clearTimeout(timer);
+            if (document.body.contains(ov)) document.body.removeChild(ov);
+            if (typeof onDone === "function") onDone();
+          });
+          document.body.appendChild(ov);
+          var timer = setTimeout(function () {
+            if (document.body.contains(ov)) document.body.removeChild(ov);
+            if (typeof onDone === "function") onDone();
+          }, delay);
+        }
+
+        function bind() {
+          input = document.getElementById("search-input");
+          btn = document.getElementById("search-btn");
+          results = document.getElementById("search-results");
+
+          btn.addEventListener("click", runSearch);
+          input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") runSearch();
+          });
+
+          document.querySelectorAll("a[data-dead]").forEach(function (a) {
+            a.addEventListener("click", function (e) {
+              e.preventDefault();
+              showToast("该区域已归档，请使用搜索。");
+            });
+          });
+
+          document.querySelectorAll("a[data-suggest]").forEach(function (a) {
+            a.addEventListener("click", function (e) {
+              e.preventDefault();
+              input.value = a.getAttribute("data-suggest");
+              runSearch();
+              var panel = document.getElementById("search-panel");
+              if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          });
+
+          renderBoards();
+        }
+
+        function renderBoards() {
+          var SITE = window.SITE || {};
+          var tbody = document.getElementById("board-tbody");
+          if (!tbody) return;
+          var counts = {};
+          (window.POSTS || []).forEach(function (p) {
+            counts[p.forum] = (counts[p.forum] || 0) + 1;
+          });
+          (SITE.boards || []).forEach(function (b) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td class='board-name'>" + escapeHtml(b.name) + "</td>" +
+              "<td class='board-desc'>" + escapeHtml(b.desc || "") + "</td>" +
+              "<td>" + (counts[b.name] || 0) + "</td>" +
+              "<td><span class='locked-tag'>已锁定</span></td>";
+            tr.style.cursor = "not-allowed";
+            tr.addEventListener("click", function () {
+              showToast("版块已归档，无法进入。请使用搜索检索存档内容。");
+            });
+            tbody.appendChild(tr);
+          });
+        }
+
+        function escapeHtml(s) {
+          return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function renderSite() {
+          var SITE = window.SITE || {};
+          var set = function (id, v) {
+            var el = document.getElementById(id);
+            if (el) el.innerHTML = v || "";
+          };
+          document.title = (SITE.title || "陵安论坛") + " - 归档存档（只读）";
+          set("logo-title", SITE.logo || "陵安论坛");
+          set("logo-sub", (SITE.logoEn || "LING'AN BBS") + " · " + (SITE.slogan || ""));
+          set("header-side",
+            "欢迎回来，<strong>游客</strong><br/>您上次访问：" + escapeHtml(SITE.lastVisit || "") +
+            "<br/><span class='online'>●</span> 当前在线：" + escapeHtml(SITE.online || "0") +
+            " · 今日访问：" + escapeHtml(SITE.today || "0") +
+            "<br/>历史总访问：" + escapeHtml(SITE.total || "0"));
+          set("notice-title", SITE.noticeTitle || "");
+          set("notice-body", (SITE.notice || "").replace(/href='#'/g, "href='#'"));
+          set("notice-entry", SITE.entry || "");
+          set("footer-text", SITE.footer || "");
+          /* 重新绑定公告里的建议词链接 */
+          Array.prototype.forEach.call(
+            document.querySelectorAll("#notice-box a[data-suggest]"),
+            function (a) {
+              var box = document.getElementById("search-input");
+              a.addEventListener("click", function (e) {
+                e.preventDefault();
+                if (box) {
+                  box.value = a.getAttribute("data-suggest");
+                  window.runSearch();
+                }
+              });
+            }
+          );
+        }
+
+        window.ForumData.ready.then(function () {
+          renderSite();
+          bind();
+        });
+      })();
+    </script>
+    <script>
+      /* 让首页始终显示最新内容：
+         1. 管理面板在其它标签页保存后，自动刷新本页；
+         2. 从前进/后退缓存恢复时（点浏览器“返回”按钮），强制重新加载，避免看到旧数据。 */
+      (function () {
+        "use strict";
+        window.addEventListener("storage", function (e) {
+          if (e.key === "ly_admin_content_v1" || e.key === "ly_admin_content_v2" || e.key === "ly_admin_content_v3") { window.location.reload(); }
+        });
+        window.addEventListener("pageshow", function (e) {
+          if (e.persisted) { window.location.reload(); }
+        });
+      })();
+    </script>
+  </body>
+</html>

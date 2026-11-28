@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  陵安论坛 —— 帖子详情页
+  通过 id 参数渲染归档数据中的一篇帖子。
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>查看帖子 - 陵安论坛</title>
+    <link rel="stylesheet" href="style/main.css" />
+  </head>
+  <body>
+    <div id="container">
+      <div id="header">
+        <div class="logo-title" id="logo-title" style="font-size: 22px">陵安论坛</div>
+        <div class="logo-sub" id="logo-sub">归档存档 · 只读</div>
+        <div class="header-side">游客模式<br />所在楼层：档案室</div>
+      </div>
+
+      <div id="nav">
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="#post-root" class="active">阅读帖子</a></li>
+          <li><a href="index.html#search-panel">搜索存档</a></li>
+        </ul>
+      </div>
+
+      <div id="main">
+        <div id="post-root"></div>
+      </div>
+
+      <div id="footer">
+        <div id="footer-text"></div>
+        <div style="color:#999">归档 · 只读镜像</div>
+      </div>
+    </div>
+
+    <script src="js/data.js?v=3"></script>
+    <script src="js/post.js"></script>
+  </body>
+</html>
