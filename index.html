@@ -79,8 +79,8 @@
 
     <div id="toast"></div>
 
-    <script src="js/pinyin.js?v=7"></script>
-    <script src="js/data.js?v=8"></script>
+    <script src="js/pinyin.js?v=9"></script>
+    <script src="js/data.js?v=10"></script>
     <script src="js/search.js?v=5"></script>
     <script>
       (function () {
@@ -133,25 +133,24 @@
           }
         }
 
-        /* 全屏覆盖图片，等图片真正加载完再开始计时，delay 毫秒后执行 onDone（跳转）。
-         * 点击可提前结束并进入帖子；图片加载失败或请求卡住时也有兜底，不会永远黑屏。 */
+        /* 全屏覆盖图片：先在内存里预加载，加载完再插入覆盖层，
+         * 这样慢网下不会先看到黑色/半张图；delay 毫秒后执行 onDone（跳转）。
+         * 点击可提前结束并进入帖子；图片失败或卡住时也有兜底，不会永远停在原页。 */
         function showFlashOverlay(image, delay, onDone, fit) {
-          var ov = document.createElement("div");
-          ov.className = "flash-overlay";
-          ov.innerHTML = "<img class='flash-img' src='" + image + "' alt='' />";
-          var imgEl = ov.querySelector(".flash-img");
-          if (fit && imgEl) imgEl.style.objectFit = fit;
-
           var finished = false;
           var timer = null;
           var cap = null;
+          var guard = null;
+          var ov = null;
+          var imgEl = null;
 
           function finish() {
             if (finished) return;
             finished = true;
             clearTimeout(timer);
             clearTimeout(cap);
-            if (document.body.contains(ov)) document.body.removeChild(ov);
+            clearTimeout(guard);
+            if (ov && document.body.contains(ov)) document.body.removeChild(ov);
             if (typeof onDone === "function") onDone();
           }
 
@@ -160,20 +159,32 @@
             timer = setTimeout(finish, delay);
           }
 
-          ov.addEventListener("click", finish);
-          document.body.appendChild(ov);
-
-          if (imgEl) {
-            if (imgEl.complete) startTimer();
-            else {
-              imgEl.onload = startTimer;
-              imgEl.onerror = startTimer;
+          function present() {
+            if (finished || ov) return;
+            ov = document.createElement("div");
+            ov.className = "flash-overlay";
+            ov.innerHTML = "<img class='flash-img' src='" + image + "' alt='' />";
+            imgEl = ov.querySelector(".flash-img");
+            if (fit && imgEl) imgEl.style.objectFit = fit;
+            ov.addEventListener("click", finish);
+            document.body.appendChild(ov);
+            cap = setTimeout(finish, delay + 12000);
+            if (imgEl && typeof imgEl.decode === "function") {
+              imgEl.decode().then(startTimer, startTimer);
+            } else {
+              startTimer();
             }
-          } else {
-            startTimer();
           }
 
-          cap = setTimeout(finish, delay + 12000);
+          var pre = new Image();
+          guard = setTimeout(finish, 15000);
+          pre.onload = function () {
+            clearTimeout(guard);
+            if (typeof pre.decode === "function") pre.decode().then(present, present);
+            else present();
+          };
+          pre.onerror = finish;
+          pre.src = image;
         }
 
         function bind() {

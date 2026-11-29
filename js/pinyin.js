@@ -21,4 +21,6 @@ window.POST_PINYIN = {
   "post-0417-code": ["0417"],
   "post-genshin": ["yuanshen", "yuanshenqidong"],
   "post-to-players": ["wanjia", "duiwanjiadehua"],
+  "post-admin-e": ["guanliyuane"],
+  "post-e-conclusion": ["xueyesiwang"],
 };
