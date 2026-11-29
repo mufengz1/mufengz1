@@ -8,6 +8,7 @@ window.POST_PINYIN = {
   "post-seven-cops": ["jingcha", "qimingjingcha"],
   "post-yuanyuan": ["yuanyuanhui"],
   "post-chen-xia": ["chenxia"],
+  "post-chen-profile": ["shengri"],
   "post-basement-icsy": ["i can see you"],
   "post-chen-oasis": ["lvzhou"],
   "post-library": ["tushuguan", "tushuguan"],
@@ -18,4 +19,6 @@ window.POST_PINYIN = {
   "post-vote": ["guanbi", "toupiao", "tingzhi"],
   "post-jiangchen": ["jiangchen", "jiangchen"],
   "post-0417-code": ["0417"],
+  "post-genshin": ["yuanshen", "yuanshenqidong"],
+  "post-to-players": ["wanjia", "duiwanjiadehua"],
 };

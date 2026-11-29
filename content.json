@@ -7,7 +7,7 @@
     "noticeTitle": "【站务公告】本论坛已永久关闭 · 仅保留搜索存档",
     "notice": "陵安论坛服务器已停止服务。所有板块锁定为只读，注册、发帖、回复功能均已停用，仅保留<strong>搜索存档</strong>功能，供访问者检索历史内容。<br/><br/>管理员最后一次登录时留言：<em>“如果有一天有人找到这里——不管是从哪个短视频平台摸过来的，请帮我找到她。先搜索：</em><a href='#' class='hint-link' data-suggest='雪夜'><strong>雪夜</strong></a><em>。”</em>",
     "entry": "（归档日志）管理员最后一条系统日志，内容未知：<br/><span class='cipher'>decreqekx</span><br/>如果谁看得懂这行字，说明你来得正是时候。",
-    "footer": "© 2005-01-13 – 2020-07-15 陵安论坛（LING'AN BBS） · Powered by EchoBoard 2.0 · 陵ICP备<strong>0417</strong>号 · 本站为只读归档镜像",
+    "footer": "© 2005-01-13 至 2020-07-15 陵安论坛（LING'AN BBS） · Powered by EchoBoard 2.0 · 陵ICP备<strong>0417</strong>号 · 本站为只读归档镜像",
     "lastVisit": "2016-04-17 04:16",
     "today": "417",
     "total": "4,170,417",
@@ -35,7 +35,7 @@
       },
       {
         "name": "站务公告",
-        "desc": "管理员住所。最后一条公告停留在 2026-11-22。"
+        "desc": "管理员住所。最后一条公告停留在 2020-07-15。"
       },
       {
         "name": "棋牌游戏",
@@ -47,7 +47,7 @@
     {
       "id": "post-maintenance",
       "forum": "站务公告",
-      "title": "【最终公告】论坛将于今日凌晨关闭",
+      "title": "【最终公告】论坛将于今日 12:53 关闭",
       "author": "管理员",
       "authorRank": "站长",
       "time": "2020-07-15 12:53",
@@ -118,10 +118,10 @@
       "author": "匿名",
       "authorRank": "游客",
       "time": "2020-05-24 04:17",
-      "views": 302,
+      "views": 0,
       "replies": 14,
       "abnormal": true,
-      "abnormalNote": "该帖时间晚于论坛关闭日期。浏览量 0，回复数异常。",
+      "abnormalNote": "该帖发布于论坛关闭前，浏览量为 0，回复数异常。",
       "keywords": [
         "警察",
         "七名警察"
@@ -170,7 +170,7 @@
       "views": 88,
       "replies": 3,
       "abnormal": true,
-      "abnormalNote": "该帖时间晚于论坛关闭日期。部分内容疑似由系统自动补全。",
+      "abnormalNote": "该帖发布于论坛关闭前，部分内容疑似由系统自动补全。",
       "keywords": [
         "I CAN SEE YOU"
       ],
@@ -202,7 +202,7 @@
       "views": 97,
       "replies": 3,
       "abnormal": true,
-      "abnormalNote": "该帖时间晚于论坛关闭日期。",
+      "abnormalNote": "该帖发布于论坛关闭前，归档数据存在异常。",
       "keywords": [
         "图书馆",
         "tushuguan"
@@ -335,6 +335,56 @@
         "0417"
       ],
       "content": "【0417】<br/><br/>0417——怨渊会的内部暗号。<br/><br/>在陵安，它不是日期，也不是门牌号，而是一句只有他们自己人才听得懂的问候：<br/><strong>“0417。”</strong><br/><br/>听到这四个字的人，要么已经走进来了，要么，正在被他们看着。"
+    },
+    {
+      "id": "post-chen-profile",
+      "forum": "陵安大学",
+      "title": "陈夏的个人信息",
+      "author": "匿名",
+      "authorRank": "游客",
+      "time": "2026-11-29 16:02",
+      "views": 0,
+      "replies": 0,
+      "abnormal": true,
+      "abnormalNote": "该帖时间晚于论坛关闭日期。档案来源未知。",
+      "keywords": [
+        "生日"
+      ],
+      "content": "【人物档案 · 陈夏】<br/><br/>姓名：<strong>陈夏</strong><br/>生日：<strong>2000 年 8 月 20 日</strong><br/>学校：陵安大学<br/>年级：<strong>2019 级</strong><br/>档案编号：LY-2019-0820<br/>最后更新：2020 年 2 月 23 日<br/><br/>备注：档案的其余字段是空的，只剩下这一页。<br/>（来源：陵安大学旧教务系统）"
+    },
+    {
+      "id": "post-genshin",
+      "forum": "棋牌游戏",
+      "title": "原神启动",
+      "author": "匿名",
+      "authorRank": "游客",
+      "time": "2026-11-29 16:09",
+      "views": 0,
+      "replies": 0,
+      "abnormal": true,
+      "abnormalNote": "该帖时间晚于论坛关闭日期。该版块处于封禁状态，帖子来源未知。",
+      "keywords": [
+        "原神",
+        "原神启动"
+      ],
+      "content": "【系统提示】检测到未归档的访问记录。<br/><br/><strong>原神，启动！</strong><br/><br/>……开玩笑的，这里没有原神。<br/>只有一台 2005 年的服务器，和一个早就被封禁的棋牌游戏版块。<br/><br/>如果你看到这条帖子，说明归档系统又出错了。<br/>请不要告诉管理员。"
+    },
+    {
+      "id": "post-to-players",
+      "forum": "新人报到区",
+      "title": "对玩家的话",
+      "author": "管理员",
+      "authorRank": "站长",
+      "time": "2026-11-29 16:12",
+      "views": 0,
+      "replies": 0,
+      "abnormal": true,
+      "abnormalNote": "该帖时间晚于论坛关闭日期。发帖账号已停用。",
+      "keywords": [
+        "玩家",
+        "对玩家的话"
+      ],
+      "content": "致看到这里的玩家：<br/><br/>如果你是从短视频平台找过来的，欢迎。<br/>这里没有游戏可玩，只有一座已经关掉的论坛，和一些没能说完的话。<br/><br/>你可以继续往下搜，也可以在这里停下。<br/>但请记得：搜索栏里打出的每一个名字，都曾经是某个人。<br/><br/>—— 管理员"
     }
   ]
 }
