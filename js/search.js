@@ -26,9 +26,9 @@
    *       不要在别的帖子里堆叠同样的关键词。
    * key 一律使用 normalize 之后的紧凑小写形式（无空格）。 */
   var SPECIAL_ROUTES = {
-    "icanseeyou": { type: "flash", image: "img/flash-see-you.png", postId: "post-basement-icsy", delay: 2000 },
-    "seeyou": { type: "flash", image: "img/flash-see-you.png", postId: "post-basement-icsy", delay: 2000 },
-    "我看见你了": { type: "flash", image: "img/flash-see-you.png", postId: "post-basement-icsy", delay: 2000 },
+    "icanseeyou": { type: "flash", image: "img/flash-see-you.png", postId: "post-basement-icsy", delay: 2000, fit: "cover" },
+    "seeyou": { type: "flash", image: "img/flash-see-you.png", postId: "post-basement-icsy", delay: 2000, fit: "cover" },
+    "我看见你了": { type: "flash", image: "img/flash-see-you.png", postId: "post-basement-icsy", delay: 2000, fit: "cover" },
     "绿洲": { type: "jump", postId: "post-chen-oasis" },
     "lvzhou": { type: "jump", postId: "post-chen-oasis" },
     "林雪眠": { type: "flash", image: "img/linxuemian-scare.jpg", postId: "post-night-photo", delay: 2000, fit: "cover" },
@@ -43,41 +43,71 @@
   }
 
   function stripHtml(html) {
+    var text = String(html || "")
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<\/(p|div|pre|blockquote|li|h[1-6])>/gi, " ");
     var div = document.createElement("div");
-    div.innerHTML = html || "";
+    div.innerHTML = text;
     return div.textContent || div.innerText || "";
   }
 
-  /* 搜索只命中标题 / 作者 / 版块 / 关键词，不全文匹配正文。
-   * 作用：让“陈夏只能靠陈夏来搜索”——正文提到陈夏的帖子不会被搜出来。 */
-  function buildHaystack(post) {
-    var parts = [
-      post.title,
-      post.author,
-      post.forum,
-      (post.keywords || []).join(" ")
-    ];
-    return normalize(parts.join(" "));
-  }
-
-  function matchPost(post, queryNorm) {
-    var hay = buildHaystack(post);
-    var keys = ALIAS[queryNorm] || [queryNorm];
-    for (var i = 0; i < keys.length; i++) {
-      if (hay.indexOf(normalize(keys[i])) !== -1) return true;
+  /* 搜索只命中 keywords，不匹配标题 / 作者 / 版块 / 正文。
+   * 每个帖子只能通过作者预设的关键词被找到，且必须整词命中，
+   * 避免“陵安”这类版块词或关键词的一部分带出额外结果。
+   * 拼音索引 POST_PINYIN 与 keywords 一一对应，不扩大搜索范围。 */
+  function keywordIndex(post) {
+    var raw = post.keywords || [];
+    var texts = [];
+    var pinyins = [];
+    var py = (global.POST_PINYIN || {})[post.id] || [];
+    for (var i = 0; i < raw.length; i++) {
+      texts.push(normalize(raw[i]));
+      if (py[i]) pinyins.push(normalize(py[i]));
     }
-    return false;
+    return { texts: texts, pinyins: pinyins };
   }
 
-  function scorePost(post, queryNorm) {
-    var hay = buildHaystack(post);
-    var keys = ALIAS[queryNorm] || [queryNorm];
+  /* 一次搜索可以带多个词（空格 / 逗号 / 顿号 / 加号分隔），必须全部命中。
+   * 整串先查别名，保证“零四一七”“陈 夏”这类写法仍按原样工作。 */
+  function tokenize(rawQuery) {
+    var raw = String(rawQuery || "").trim().toLowerCase();
+    if (!raw) return [];
+
+    var compact = normalize(raw);
+    if (ALIAS[compact]) return ALIAS[compact].map(normalize);
+
+    var parts = raw.split(/[\s,，、+]+/);
+    var tokens = [];
+    for (var i = 0; i < parts.length; i++) {
+      var t = normalize(parts[i]);
+      if (!t) continue;
+      var expanded = ALIAS[t] || [t];
+      for (var j = 0; j < expanded.length; j++) {
+        var n = normalize(expanded[j]);
+        if (n && tokens.indexOf(n) === -1) tokens.push(n);
+      }
+    }
+    return tokens;
+  }
+
+  function matchPost(post, tokens) {
+    if (!tokens.length) return false;
+    var idx = keywordIndex(post);
+    var all = idx.texts.concat(idx.pinyins);
+    /* 兼容“陈 夏”“I CAN SEE YOU”这类被空格拆开的关键词 */
+    if (tokens.length > 1 && all.indexOf(tokens.join("")) !== -1) return true;
+    for (var i = 0; i < tokens.length; i++) {
+      if (all.indexOf(tokens[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  function scorePost(post, tokens) {
+    var idx = keywordIndex(post);
     var score = 0;
-    for (var i = 0; i < keys.length; i++) {
-      var k = normalize(keys[i]);
-      if (normalize(post.title).indexOf(k) !== -1) score += 100;
-      else if ((post.keywords || []).join(" ").toLowerCase().indexOf(k) !== -1) score += 60;
-      else if (hay.indexOf(k) !== -1) score += 30;
+    for (var i = 0; i < tokens.length; i++) {
+      if (idx.texts.indexOf(tokens[i]) !== -1) score += 100;
+      else if (idx.pinyins.indexOf(tokens[i]) !== -1) score += 40;
     }
     return score;
   }
@@ -99,16 +129,16 @@
   }
 
   function search(rawQuery) {
-    var q = normalize(rawQuery);
-    if (!q) return [];
+    var tokens = tokenize(rawQuery);
+    if (!tokens.length) return [];
 
     var results = [];
     for (var i = 0; i < global.POSTS.length; i++) {
       var post = global.POSTS[i];
-      if (matchPost(post, q)) {
+      if (matchPost(post, tokens)) {
         results.push({
           post: post,
-          score: scorePost(post, q)
+          score: scorePost(post, tokens)
         });
       }
     }
@@ -139,8 +169,9 @@
         escapeHtml(rawQuery) +
         '</strong>」匹配的内容。</p>' +
         '<p>论坛存档的搜索范围有限，请换一个词再试试。</p>' +
+        '<p>关键词要完整命中；也可以试试关键词的完整拼音（例如 chenxia）。</p>' +
         '<p class="search-hint">管理员曾说过，那些重要的词，往往和山、水、太阳、回声，以及<strong>数字</strong>有关。</p>' +
-        '<p class="search-hint2">如果不知道从哪开始，可以试试：<a href="#" data-suggest="电梯">电梯</a> · ' +
+        '<p class="search-hint2">如果不知道从哪开始，可以试试：<a href="#" data-suggest="机房">机房</a> · ' +
         '<a href="#" data-suggest="投票">投票</a> · <a href="#" data-suggest="再见">再见</a></p>';
       container.appendChild(empty);
 

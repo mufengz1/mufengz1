@@ -7,8 +7,22 @@
   "use strict";
 
   function getQueryParam(name) {
-    var m = location.search.match(new RegExp("[?&]" + name + "=([^&]+)"));
-    return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+    /* 优先用 URLSearchParams：它不会因为畸形的 % 序列直接抛异常，避免整页白屏 */
+    try {
+      if (window.URLSearchParams) {
+        return new URLSearchParams(location.search).get(name);
+      }
+    } catch (e) {
+      /* 忽略，走下面的兜底解析 */
+    }
+    var safeName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    var m = location.search.match(new RegExp("[?&]" + safeName + "=([^&]*)"));
+    if (!m) return null;
+    try {
+      return decodeURIComponent(m[1].replace(/\+/g, " "));
+    } catch (e2) {
+      return m[1];
+    }
   }
 
   function escapeHtml(s) {
@@ -44,7 +58,7 @@
         (image ? "<img class='jumpscare-img' src='" + escapeHtml(image) + "' />" : "") +
         "<div class='jumpscare-text'>" + escapeHtml(text) + "</div>";
       overlay.addEventListener("click", function () {
-        document.body.removeChild(overlay);
+        if (document.body.contains(overlay)) document.body.removeChild(overlay);
       });
       document.body.appendChild(overlay);
     }, delay * 1000);

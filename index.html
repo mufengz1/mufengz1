@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>陵安论坛 - 归档存档（只读）</title>
-    <link rel="stylesheet" href="style/main.css" />
+    <link rel="stylesheet" href="style/main.css?v=4" />
   </head>
   <body>
     <div id="container">
@@ -44,13 +44,13 @@
             <input
               type="text"
               id="search-input"
-              placeholder="输入关键词，检索历史归档帖子……"
+              placeholder="输入关键词或拼音"
               autocomplete="off"
             />
             <button id="search-btn" type="button">搜索</button>
           </div>
           <div class="search-tip">
-            搜点什么吧。归档数据不会更新，但有些帖子，只有搜索才找得到。
+            搜关键词，或关键词的完整拼音（如 chenxia）。归档数据不会更新，但有些帖子，只有搜索才找得到。
           </div>
           <div id="search-results"></div>
         </div>
@@ -60,10 +60,10 @@
           <table class="board-table">
             <thead>
               <tr>
-                <th style="width: 220px">版块</th>
+                <th>版块</th>
                 <th>说明</th>
-                <th style="width: 110px">主题</th>
-                <th style="width: 100px">状态</th>
+                <th>主题</th>
+                <th>状态</th>
               </tr>
             </thead>
             <tbody id="board-tbody"></tbody>
@@ -79,8 +79,9 @@
 
     <div id="toast"></div>
 
-    <script src="js/data.js?v=3"></script>
-    <script src="js/search.js?v=3"></script>
+    <script src="js/pinyin.js?v=5"></script>
+    <script src="js/data.js?v=4"></script>
+    <script src="js/search.js?v=5"></script>
     <script>
       (function () {
         "use strict";
@@ -120,27 +121,59 @@
 
           var posts = window.ForumSearch.search(q);
           window.ForumSearch.renderResults(results, posts, q);
+          revealResults();
         };
 
-        /* 全屏覆盖图片，delay 毫秒后执行 onDone（跳转），点击可提前关闭 */
+        /* 手机屏幕上搜索结果在搜索框下方，搜完自动带过去，避免玩家以为没反应 */
+        function revealResults() {
+          if (!window.matchMedia || !window.matchMedia("(max-width: 760px)").matches) return;
+          var rect = results.getBoundingClientRect();
+          if (rect.top > window.innerHeight - 80) {
+            results.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+
+        /* 全屏覆盖图片，等图片真正加载完再开始计时，delay 毫秒后执行 onDone（跳转）。
+         * 点击可提前结束并进入帖子；图片加载失败或请求卡住时也有兜底，不会永远黑屏。 */
         function showFlashOverlay(image, delay, onDone, fit) {
           var ov = document.createElement("div");
           ov.className = "flash-overlay";
           ov.innerHTML = "<img class='flash-img' src='" + image + "' alt='' />";
-          if (fit) {
-            var imgEl = ov.querySelector(".flash-img");
-            if (imgEl) imgEl.style.objectFit = fit;
-          }
-          ov.addEventListener("click", function () {
+          var imgEl = ov.querySelector(".flash-img");
+          if (fit && imgEl) imgEl.style.objectFit = fit;
+
+          var finished = false;
+          var timer = null;
+          var cap = null;
+
+          function finish() {
+            if (finished) return;
+            finished = true;
             clearTimeout(timer);
+            clearTimeout(cap);
             if (document.body.contains(ov)) document.body.removeChild(ov);
             if (typeof onDone === "function") onDone();
-          });
+          }
+
+          function startTimer() {
+            if (finished || timer) return;
+            timer = setTimeout(finish, delay);
+          }
+
+          ov.addEventListener("click", finish);
           document.body.appendChild(ov);
-          var timer = setTimeout(function () {
-            if (document.body.contains(ov)) document.body.removeChild(ov);
-            if (typeof onDone === "function") onDone();
-          }, delay);
+
+          if (imgEl) {
+            if (imgEl.complete) startTimer();
+            else {
+              imgEl.onload = startTimer;
+              imgEl.onerror = startTimer;
+            }
+          } else {
+            startTimer();
+          }
+
+          cap = setTimeout(finish, delay + 12000);
         }
 
         function bind() {
@@ -150,7 +183,10 @@
 
           btn.addEventListener("click", runSearch);
           input.addEventListener("keydown", function (e) {
-            if (e.key === "Enter") runSearch();
+            if (e.key !== "Enter") return;
+            /* 中文输入法选词时也会发 Enter：必须等候选字上屏，否则搜到的是拼音。 */
+            if (e.isComposing || e.keyCode === 229) return;
+            runSearch();
           });
 
           document.querySelectorAll("a[data-dead]").forEach(function (a) {
@@ -216,23 +252,9 @@
             " · 今日访问：" + escapeHtml(SITE.today || "0") +
             "<br/>历史总访问：" + escapeHtml(SITE.total || "0"));
           set("notice-title", SITE.noticeTitle || "");
-          set("notice-body", (SITE.notice || "").replace(/href='#'/g, "href='#'"));
+          set("notice-body", SITE.notice || "");
           set("notice-entry", SITE.entry || "");
           set("footer-text", SITE.footer || "");
-          /* 重新绑定公告里的建议词链接 */
-          Array.prototype.forEach.call(
-            document.querySelectorAll("#notice-box a[data-suggest]"),
-            function (a) {
-              var box = document.getElementById("search-input");
-              a.addEventListener("click", function (e) {
-                e.preventDefault();
-                if (box) {
-                  box.value = a.getAttribute("data-suggest");
-                  window.runSearch();
-                }
-              });
-            }
-          );
         }
 
         window.ForumData.ready.then(function () {
@@ -242,16 +264,12 @@
       })();
     </script>
     <script>
-      /* 让首页始终显示最新内容：
-         1. 管理面板在其它标签页保存后，自动刷新本页；
-         2. 从前进/后退缓存恢复时（点浏览器“返回”按钮），强制重新加载，避免看到旧数据。 */
+      /* 管理面板在其它标签页保存后，自动刷新本页。
+         注意：不要监听 pageshow 强制 reload，那会把“返回首页”时的搜索结果清空。 */
       (function () {
         "use strict";
         window.addEventListener("storage", function (e) {
           if (e.key === "ly_admin_content_v1" || e.key === "ly_admin_content_v2" || e.key === "ly_admin_content_v3") { window.location.reload(); }
-        });
-        window.addEventListener("pageshow", function (e) {
-          if (e.persisted) { window.location.reload(); }
         });
       })();
     </script>
